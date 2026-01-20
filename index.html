@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jarvis AI Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: true
+            },
+            options: { enableMenu: false }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            background-color: #020617;
+            font-family: 'JetBrains+Mono', monospace;
+            color: white;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* Upgraded Tri-Ring Arc Reactor with JARVIS Text Inside */
+        .reactor-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .reactor-v2 {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            animation: rotate-ring 2s linear infinite;
+        }
+        .ring-1 { width: 100%; height: 100%; border-top-color: #4f46e5; border-bottom-color: #4f46e5; animation-duration: 4s; }
+        .ring-2 { width: 82%; height: 82%; border-left-color: #818cf8; border-right-color: #818cf8; animation-duration: 3s; animation-direction: reverse; }
+        .ring-3 { width: 64%; height: 64%; border-top-color: #c7d2fe; border-left-color: #c7d2fe; animation-duration: 2s; }
+        
+        .reactor-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 1.2rem;
+            letter-spacing: 0.15em;
+            color: #818cf8;
+            text-shadow: 0 0 10px #6366f1;
+            z-index: 10;
+            animation: pulse-text 2s ease-in-out infinite;
+        }
+
+        .core-glow {
+            width: 40%; height: 40%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        @keyframes rotate-ring { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes pulse-text { 0%, 100% { opacity: 0.6; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.05); } }
+
+        .lcd-display {
+            background-color: #9ca886;
+            color: #1a1a1a;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+        .calc-btn {
+            border: 0.1px solid rgba(255,255,255,0.05);
+            height: clamp(50px, 8.5vh, 70px);
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            user-select: none;
+        }
+        .calc-btn:active { background-color: rgba(255,255,255,0.2) !important; transform: scale(0.95); }
+        .btn-number { background-color: #ffffff; color: #0f172a; font-size: 1.4rem; font-weight: 800; }
+        .btn-operator { background-color: #334155; color: white; font-size: 1.2rem; }
+        .btn-scientific { background-color: #1e293b; font-size: 0.7rem; font-weight: bold; color: #94a3b8; }
+        .btn-special { background-color: #4f46e5; color: white; }
+        .btn-danger { background-color: #be123c; color: white; }
+
+        .loading-dots::after { content: '.'; animation: dots 1.5s steps(5, end) infinite; }
+        @keyframes dots { 0%, 20% { content: '.'; } 40% { content: '..'; } 60% { content: '...'; } 80%, 100% { content: ''; } }
+
+        .slide-up { animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        mjx-container {
+            max-width: 100% !important;
+            overflow-x: auto !important;
+            padding-bottom: 15px;
+            font-size: 1.1em !important;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-2">
+
+    <!-- BOOT SCREEN -->
+    <div id="boot-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950">
+        <div class="reactor-container">
+            <div class="reactor-v2">
+                <div class="ring ring-1"></div>
+                <div class="ring ring-2"></div>
+                <div class="ring ring-3"></div>
+                <div class="core-glow"></div>
+                <div class="reactor-text">JARVIS</div>
+            </div>
+        </div>
+        <div class="text-center">
+            <div id="loading-area" class="flex flex-col items-center">
+                <p id="boot-status" class="text-[10px] text-slate-500 tracking-[0.3em] uppercase font-bold mb-10">
+                    Press Initialize to start
+                </p>
+                <button id="init-btn" onclick="initializeJarvis()" class="px-14 py-4 rounded-full bg-slate-900 border border-indigo-500/30 text-xs font-bold tracking-widest text-indigo-400 active:bg-indigo-600 active:text-white transition-all">
+                    INITIALIZE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="main-app" class="hidden w-full max-w-md bg-slate-950 shadow-2xl rounded-[2.5rem] overflow-hidden border border-slate-800 flex flex-col h-[94vh] max-h-[850px] relative">
+        <div class="px-5 py-4 flex justify-between items-center bg-slate-900/90 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <i data-lucide="cpu" class="w-5 h-5 text-indigo-500"></i>
+                <span class="text-lg font-black text-indigo-400 tracking-[0.2em] italic">JARVIS</span>
+            </div>
+            <div id="clock" class="text-[11px] font-bold text-slate-500 font-mono">00:00:00</div>
+        </div>
+
+        <div class="p-4 bg-slate-950">
+            <div class="lcd-display rounded-2xl p-4 h-28 flex flex-col justify-end items-end overflow-hidden">
+                <div id="prev-val" class="text-xs opacity-40 h-5 text-right font-mono truncate w-full"></div>
+                <div id="curr-val" class="text-3xl font-bold tracking-tighter text-right w-full truncate">0</div>
+            </div>
+        </div>
+
+        <div class="calc-grid flex-1 border-t border-slate-800">
+            <button onclick="press('sin(')" class="calc-btn btn-scientific">SIN</button>
+            <button onclick="press('cos(')" class="calc-btn btn-scientific">COS</button>
+            <button onclick="press('tan(')" class="calc-btn btn-scientific">TAN</button>
+            <button onclick="press('log(')" class="calc-btn btn-scientific">LOG</button>
+            <button onclick="press('sqrt(')" class="calc-btn btn-scientific">√</button>
+            <button onclick="press('pi')" class="calc-btn btn-scientific">π</button>
+            <button onclick="press('^')" class="calc-btn btn-scientific">xʸ</button>
+            <button onclick="clearAC()" class="calc-btn btn-danger font-bold text-sm">AC</button>
+            <button onclick="press('7')" class="calc-btn btn-number">7</button>
+            <button onclick="press('8')" class="calc-btn btn-number">8</button>
+            <button onclick="press('9')" class="calc-btn btn-number">9</button>
+            <button onclick="press('/')" class="calc-btn btn-operator">/</button>
+            <button onclick="press('4')" class="calc-btn btn-number">4</button>
+            <button onclick="press('5')" class="calc-btn btn-number">5</button>
+            <button onclick="press('6')" class="calc-btn btn-number">6</button>
+            <button onclick="press('*')" class="calc-btn btn-operator">×</button>
+            <button onclick="press('1')" class="calc-btn btn-number">1</button>
+            <button onclick="press('2')" class="calc-btn btn-number">2</button>
+            <button onclick="press('3')" class="calc-btn btn-number">3</button>
+            <button onclick="press('-')" class="calc-btn btn-operator">−</button>
+            <button onclick="press('0')" class="calc-btn btn-number">0</button>
+            <button onclick="press('.')" class="calc-btn btn-number">.</button>
+            <button onclick="del()" class="calc-btn btn-danger text-xs font-bold">DEL</button>
+            <button onclick="press('+')" class="calc-btn btn-operator">+</button>
+            <button onclick="exec()" class="calc-btn btn-special col-span-4 font-black text-3xl">=</button>
+        </div>
+
+        <!-- AI LAYER -->
+        <div id="ai-core" class="hidden absolute inset-0 z-40 bg-slate-950 flex flex-col slide-up">
+            <div class="px-5 py-4 flex justify-between items-center bg-slate-900 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="zap" class="w-4 h-4 text-indigo-500"></i>
+                    <span class="text-[11px] font-black text-white tracking-widest uppercase">JARVIS ONLINE</span>
+                </div>
+                <button onclick="toggleAI(false)" class="text-slate-500"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+
+            <div class="p-4 bg-slate-900/50 border-b border-slate-800">
+                <div class="bg-slate-950 rounded-2xl border border-slate-800 p-3">
+                    <textarea id="ai-input" class="w-full bg-transparent border-none focus:ring-0 text-white text-sm h-16 placeholder-slate-700 resize-none" placeholder="Command me, sir..."></textarea>
+                    <div class="flex justify-between items-center mt-2 pt-2 border-t border-slate-900">
+                        <label class="flex items-center gap-2 text-slate-400 p-1 cursor-pointer">
+                            <i data-lucide="image" class="w-5 h-5"></i>
+                            <span id="img-ok" class="hidden text-[9px] bg-indigo-500 text-white px-2 py-0.5 rounded font-black uppercase">Active</span>
+                            <input type="file" id="img-in" class="hidden" accept="image/*" onchange="previewImg(event)">
+                        </label>
+                        <button id="solve-btn" onclick="solve()" class="bg-indigo-600 px-8 py-2 rounded-xl text-xs font-black uppercase tracking-widest active:bg-indigo-500">Solve</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ai-output" class="flex-1 overflow-y-auto p-5 custom-scroll bg-slate-950 text-white text-sm">
+                <div class="flex flex-col items-center justify-center h-full opacity-20">
+                    <i data-lucide="database" class="w-10 h-10 mb-2"></i>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.2em]">Awaiting Analysis</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="loader" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-50 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="reactor-container scale-50">
+                <div class="reactor-v2">
+                    <div class="ring ring-1"></div>
+                    <div class="ring ring-2"></div>
+                    <div class="ring ring-3"></div>
+                    <div class="core-glow"></div>
+                    <div class="reactor-text">JARVIS</div>
+                </div>
+            </div>
+            <p class="text-indigo-400 text-[10px] font-black tracking-[0.5em] uppercase animate-pulse">Computing Solution</p>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "AIzaSyCtniQDPma_o5cRLmkJhAnqINACob6etI4";
+        let input = "0";
+        let last = "";
+        let imgData = null;
+        let voiceCache = { main_voice: null, returning_voice: null, processed: null };
+
+        // Utility to fetch with exponential backoff and retries
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return await response.json();
+                    if (response.status !== 429 && response.status < 500) throw new Error(`HTTP ${response.status}`);
+                } catch (e) {
+                    if (i === maxRetries - 1) throw e;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+        }
+
+        async function preDownloadVoices() {
+            const status = document.getElementById('boot-status');
+            status.innerHTML = 'Jarvis core installing<span class="loading-dots"></span>';
+            
+            const voices = [
+                { key: 'main_voice', text: "Say warmly: Hello sir! I am jarvis. (pause) আমাকে রিয়াদ স্যার বানিয়েছেন, (pause) তার পারসোনাল অ্যাসিস্ট্যান্ট হিসেবে।" },
+                { key: 'returning_voice', text: "Say cheerfully: welcome back sir! (pause) আপনি কি কোনো ম্যাথ প্রবলেম ফেস করছেন? (pause) আমি রেডি আছি।" },
+                { key: 'processed', text: "Say calmly: Data process করা শেষ। (pause) Here is the solution, sir." }
+            ];
+
+            for (const v of voices) {
+                try {
+                    const data = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: v.text }] }],
+                            generationConfig: { 
+                                responseModalities: ["AUDIO"], 
+                                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } } 
+                            },
+                            model: "gemini-2.5-flash-preview-tts"
+                        })
+                    });
+                    
+                    // Fixed the undefined 'parts' error with optional chaining
+                    const base64Data = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                    if (base64Data) {
+                        voiceCache[v.key] = pcmToWavBlob(base64Data);
+                    }
+                } catch (e) { 
+                    console.error("Voice load error", e); 
+                }
+            }
+            document.getElementById('boot-screen').style.display = 'none';
+            document.getElementById('main-app').classList.remove('hidden');
+            lucide.createIcons();
+            setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-GB'); }, 1000);
+        }
+
+        function pcmToWavBlob(base64Pcm) {
+            const binary = atob(base64Pcm);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+            const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+            writeStr(0, 'RIFF'); view.setUint32(4, 36 + bytes.length, true);
+            writeStr(8, 'WAVE'); writeStr(12, 'fmt '); view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+            view.setUint32(24, 24000, true); view.setUint32(28, 48000, true);
+            view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+            writeStr(36, 'data'); view.setUint32(40, bytes.length, true);
+            return URL.createObjectURL(new Blob([wavHeader, bytes], { type: 'audio/wav' }));
+        }
+
+        function playVoice(key) { if (voiceCache[key]) new Audio(voiceCache[key]).play(); }
+        function initializeJarvis() { document.getElementById('init-btn').style.display = 'none'; preDownloadVoices(); }
+        function press(v) { input = (input === "0" && !isNaN(v)) ? v : input + v; sync(); }
+        function clearAC() { input = "0"; last = ""; sync(); }
+        function del() { input = input.length > 1 ? input.slice(0, -1) : "0"; sync(); }
+        function sync() { document.getElementById('curr-val').innerText = input; document.getElementById('prev-val').innerText = last; }
+        function toggleAI(s) { document.getElementById('ai-core').classList.toggle('hidden', !s); }
+
+        function exec() {
+            if (input === "1234") {
+                const init = localStorage.getItem('jarvis_initialized');
+                playVoice(init ? 'returning_voice' : 'main_voice');
+                localStorage.setItem('jarvis_initialized', 'true');
+                toggleAI(true); input = "0"; sync(); return;
+            }
+            try {
+                let e = input.replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.sin(').replace(/tan\(/g, 'Math.tan(')
+                             .replace(/log\(/g, 'Math.log10(').replace(/sqrt\(/g, 'Math.sqrt(').replace(/\^/g, '**').replace(/pi/g, 'Math.PI');
+                const r = eval(e); last = input + " =";
+                input = r.toString(); sync();
+            } catch (e) { input = "Error"; sync(); }
+        }
+
+        function previewImg(event) {
+            const f = event.target.files[0];
+            const r = new FileReader();
+            r.onload = (e) => { imgData = e.target.result.split(',')[1]; document.getElementById('img-ok').classList.remove('hidden'); };
+            r.readAsDataURL(f);
+        }
+
+        async function solve() {
+            const p = document.getElementById('ai-input').value;
+            if (!p && !imgData) return;
+            const loader = document.getElementById('loader');
+            loader.style.opacity = "1";
+
+            const sys = `You are Jarvis. Rules:
+            1. Provide ONLY a clean, final, guidebook-style solution.
+            2. ABSOLUTELY NO text, no "Step 1", no explanation, no bullet points.
+            3. NO introductory or concluding sentences.
+            4. USE ONLY standard LaTeX $$ symbols for math content.
+            5. Ensure the solution is beautifully formatted and easy to read on a mobile screen.
+            6. If multiple values exist, list them clearly with commas.
+            7. NO special characters like #, *, &, /, frac, cdot outside of standard LaTeX syntax.
+            8. Final answer must be in Bold.`;
+
+            try {
+                const data = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: "user", parts: [{ text: p || "Solve this precisely." }, ...(imgData ? [{ inlineData: { mimeType: "image/png", data: imgData } }] : [])] }],
+                        systemInstruction: { parts: [{ text: sys }] }
+                    })
+                });
+                const outEl = document.getElementById('ai-output');
+                if (data?.candidates) {
+                    outEl.innerHTML = data.candidates[0].content.parts[0].text.replace(/\n/g, '<br>');
+                    if (window.MathJax) MathJax.typesetPromise([outEl]);
+                    playVoice('processed');
+                    imgData = null; document.getElementById('img-ok').classList.add('hidden');
+                    document.getElementById('ai-input').value = "";
+                }
+            } catch (e) { 
+                document.getElementById('ai-output').innerText = "System Failure, Sir."; 
+            }
+            finally { loader.style.opacity = "0"; }
+        }
+    </script>
+</body>
+</html>
